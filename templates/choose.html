@@ -1,41 +1,24 @@
 {% extends "base.html" %}
-{% block title %}{{ 'قدّم إطعام' if mode == 'give' else 'استقبل إطعام' }}{% endblock %}
+{% block title %}{{ 'عايز أقدّم إطعام' if mode == 'give' else 'عندي دار رعاية' }}{% endblock %}
 {% block full %}
 <section class="choose">
   <div class="choose-inner">
-    <h1 class="section-title">{{ 'قدّم إطعام' if mode == 'give' else 'استقبل إطعام' }}</h1>
+    <h1 class="section-title">{{ 'عايز أقدّم إطعام' if mode == 'give' else 'عندي دار رعاية' }}</h1>
     <p class="choose-sub">
-      {% if mode == 'give' %}اختار نوع المكان اللي تحب تقدّم له الإطعام، وهنوريك الأماكن القريبة منك.
-      {% else %}سجّل مكانك مرة واحدة، وحدّد أيامك وفتراتك، وهنعرضه لكل اللي حابب يقدّم إطعام حواليك.{% endif %}
+      {% if mode == 'give' %}اختار دار رعاية قريبة منك، واحجز ميعاد.
+      {% else %}سجّل مكانك مرة واحدة، وحدّد بيحتاج إيه وإمتى، وهنعرضه لكل اللي عايز يقدّم إطعام حواليك.{% endif %}
     </p>
-    <div class="tabs" role="tablist">
-      <button type="button" class="tab is-on" data-tab="care" role="tab">
-        <span class="tab-name">دور الرعاية</span>
-        <span class="tab-desc">أيتام ومسنين ومراكز وجمعيات · وجبات كاملة في أيام محددة</span>
-      </button>
-      <button type="button" class="tab" data-tab="maedet" role="tab">
-        <span class="tab-name">موائد إطعام</span>
-        <span class="tab-desc">مفتوحة طول السنة · بتقبل مساهمة جزئية</span>
-      </button>
-    </div>
   </div>
 </section>
 
-<div class="tab-panel" data-panel="care">
+<div class="tab-panel">
   {% if mode == 'give' %}{% include '_give_steps.html' %}{% else %}{% include '_receive_steps.html' %}{% endif %}
   <div class="panel-cta"><div class="choose-inner">
     {% if mode == 'give' %}<a class="btn btn-inline" href="{{ url_for('browse_places') }}">دوّر على دار رعاية</a>
-    {% else %}<a class="btn btn-inline" href="{{ url_for('register_center') }}">سجّل دار رعاية</a>{% endif %}
+    {% else %}<a class="btn btn-inline" href="{{ url_for('register_center') }}">سجّل دارك</a>
+    <p class="choose-sub" style="margin:18px 0 0;">مش إنت اللي بتدير الدار؟ <a href="{{ url_for('refer_place') }}" style="color:var(--plum);font-weight:500;">رشّحها من هنا</a>.</p>{% endif %}
   </div></div>
   {% set faq_key = 'give_care' if mode == 'give' else 'receive_care' %}{% include '_faq.html' %}
-</div>
-<div class="tab-panel" data-panel="maedet" hidden>
-  {% if mode == 'give' %}{% include '_give_steps_maedet.html' %}{% else %}{% include '_receive_steps_maedet.html' %}{% endif %}
-  <div class="panel-cta"><div class="choose-inner">
-    {% if mode == 'give' %}<a class="btn btn-inline" href="{{ url_for('browse_maedet_rahman') }}">دوّر على مائدة</a>
-    {% else %}<a class="btn btn-inline" href="{{ url_for('register_maedet_rahman') }}">سجّل مائدة إطعام</a>{% endif %}
-  </div></div>
-  {% set faq_key = 'give_maedet' if mode == 'give' else 'receive_maedet' %}{% include '_faq.html' %}
 </div>
 
 {% include '_steps_styles.html' %}
@@ -55,15 +38,5 @@
   [hidden] { display: none !important; }
   @media (max-width: 900px) { .choose { padding-top: 40px; } .tab-name { font-size: 24px; } .tab-desc { font-size: 12.5px; } .panel-cta { padding-bottom: 56px; } }
 </style>
-<script>
-(function(){
-  var tabs=document.querySelectorAll(".tab");
-  function show(k){
-    tabs.forEach(function(t){t.classList.toggle("is-on",t.dataset.tab===k);});
-    document.querySelectorAll("[data-panel]").forEach(function(p){p.hidden=p.dataset.panel!==k;});
-  }
-  tabs.forEach(function(t){t.addEventListener("click",function(){show(t.dataset.tab);});});
-  if(location.hash==="#maedet"){show("maedet");}
-})();
-</script>
+
 {% endblock %}

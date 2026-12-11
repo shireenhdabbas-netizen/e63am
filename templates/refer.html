@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}أعرف دار رعاية{% endblock %}
+{% block container_class %}container narrow{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('home') }}">&rarr; رجوع</a>
+<h1>أعرف دار رعاية</h1>
+
+{% if done %}
+<div class="form-card">
+  <h2>شكرًا ليك</h2>
+  <p>وصلنا ترشيحك. هنتواصل مع الدار نكمّل تسجيلها، وبعدها تظهر للناس اللي عايزة تقدّم إطعام.</p>
+  <p><a class="btn btn-inline" href="{{ url_for('home') }}">رجوع للرئيسية</a></p>
+</div>
+{% else %}
+<p class="subtitle">تعرف دار رعاية بتثق فيها وشايفها تستاهل؟ رشّحها، وإحنا هنتواصل معاها نكمّل التسجيل.</p>
+
+<form method="POST" class="form-card" action="{{ url_for('refer_place') }}">
+  <label>اسم الدار *</label>
+  <input type="text" name="place_name" value="{{ form.get('place_name', '') }}" required>
+
+  <label>نوع المكان *</label>
+  <select name="place_type" required>
+    <option value="">اختار...</option>
+    {% for t in ['دار أيتام', 'دار مسنين', 'مركز خدمة مجتمعي', 'منظمة أهلية محلية', 'نقطة دعم للمشردين', 'تاني'] %}
+    <option value="{{ t }}" {{ 'selected' if form.get('place_type') == t }}>{{ t }}</option>
+    {% endfor %}
+  </select>
+  <input type="text" name="place_type_other" placeholder="لو اخترت تاني، حدد" value="{{ form.get('place_type_other', '') }}">
+
+  <label>المحافظة *</label>
+  <select name="governorate" required>
+    <option value="">اختار...</option>
+    <option value="القاهرة" {{ 'selected' if form.get('governorate') == 'القاهرة' }}>القاهرة</option>
+    <option value="الجيزة" {{ 'selected' if form.get('governorate') == 'الجيزة' }}>الجيزة</option>
+  </select>
+
+  <label>المنطقة *</label>
+  <input type="text" name="area" placeholder="مثلًا: المعادي" value="{{ form.get('area', '') }}" required>
+
+  <label>العنوان أو لينك الدار (اختياري)</label>
+  <input type="text" name="address_or_link" placeholder="عنوان، لينك جوجل ماب، أو صفحة فيسبوك" value="{{ form.get('address_or_link', '') }}">
+
+  <label>ليه شايفها تستاهل؟ (اختياري)</label>
+  <textarea name="why_trust" rows="3" placeholder="جملة أو اتنين تكفي">{{ form.get('why_trust', '') }}</textarea>
+
+  <label>اسمك *</label>
+  <input type="text" name="referrer_name" value="{{ form.get('referrer_name', '') }}" required>
+
+  <label>رقم تليفونك *</label>
+  <input type="tel" name="referrer_phone" inputmode="tel" value="{{ form.get('referrer_phone', '') }}" required>
+  <p class="hint">بنستخدمه بس لو احتجنا نسألك عن الدار. مش بيظهر لحد.</p>
+
+  <button type="submit">ابعت الترشيح</button>
+</form>
+{% endif %}
+{% endblock %}
