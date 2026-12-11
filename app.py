@@ -678,6 +678,16 @@ def food_type_label(t):
     return {FOOD_TYPE_DRY: "إطعام جاف", FOOD_TYPE_BOTH: "وجبات + إطعام جاف"}.get(t, t or "")
 
 
+def chosen_food_type(center, form_data=None):
+    """What the giver already chose on the search page (or the only option the place has).
+    Returns '' when the form still has to ask."""
+    values = [v for v, _ in giver_food_options(center)]
+    if len(values) == 1:
+        return values[0]
+    picked = ((form_data or {}).get("food_type") if form_data else "") or request.args.get("food_type", "")
+    return picked if picked in values else ""
+
+
 def giver_food_options(center):
     """[(value, label)] of what a giver may bring to this place."""
     meals = center.get("Receives Meals") == "أيوه"
@@ -1197,6 +1207,7 @@ def give_to_place(center_row):
             slots=current_slots, slots_json=serialize_slots_for_js(current_slots),
             served_today=(get_served_today().get(center_row, 0) if is_maedet_rahman else None),
             food_options=giver_food_options(center),
+            chosen_food_type=chosen_food_type(center, form_data),
             receives_groceries=any(v != FOOD_TYPE_MEALS for v, _ in giver_food_options(center)),
         )
 
@@ -1300,19 +1311,16 @@ def give_to_place(center_row):
             else:
                 errors.append("من فضلك اختار تاريخ التسليم.")
         else:
-            time_preference = request.form.get("time_preference", "مرن حسب احتياج المكان") if food_type != "مواد غذائية" else ""
-            meal_slot = request.form.get("meal_slot", "") if (food_type != "مواد غذائية" and time_preference == "وقت محدد") else ""
-            if food_type == FOOD_TYPE_DRY:
-                quantity = ""      # dry goods: everything is in the description
-                quantity_unit = ""
-            else:
-                quantity_raw = request.form.get("quantity_number", "").strip()
-                try:
-                    quantity = int(quantity_raw)
-                except ValueError:
-                    quantity = None
-                if not quantity or quantity < 1:
-                    errors.append("من فضلك اكتب كمية صحيحة.")
+            # Time and amount are not asked: the giver follows the place's own meal times,
+            # and meals cover everything the place serves (dry goods have no set amount).
+            time_preference = ""
+            meal_slot = ""
+            quantity_unit = ""
+            quantity = ""
+            if food_type != FOOD_TYPE_DRY:
+                served = (center.get("Total To Feed") or center.get("Capacity Per Slot") or "").strip()
+                quantity = int(served) if served.isdigit() else ""
+                quantity_unit = "وجبة" if quantity else ""
             ready_date_raw = request.form.get("ready_date", "")
             recurring = request.form.get("recurring", "لأ")
             recurring_days = ", ".join(request.form.getlist("recurring_days"))
