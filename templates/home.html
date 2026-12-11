@@ -8,8 +8,7 @@
     <div class="hero-text">
       <h1 class="hero-title">علشان اللي بتقدّمه من قلبك…<br>يوصل لحد محتاجه فعلًا.</h1>
       <a class="btn btn-inline hero-cta" href="{{ url_for('browse_places') }}">دوّر على دار رعاية</a>
-      <p class="hero-sub">مما تحبون بتربط أي حد عايز يقدّم إطعام بدور الرعاية اللي بتستقبله، طول السنة.</p>
-      <p class="hero-note">لو إنت اللي محتاج وجبة: المنصة مش بتتعامل مع أفراد.</p>
+      <p class="hero-sub">مما تحبون بتربط أي حد عايز يقدّم إطعام بدور الرعاية اللي بتستحقه.</p>
     </div>
     <div class="photo photo-hero"><img src="{{ url_for('static', filename='hero.jpg') }}" alt="أيادي بتجهّز وجبة"></div>
   </div>
@@ -98,7 +97,7 @@
         <a class="btn btn-inline btn-outline-light" href="{{ url_for('our_story') }}" style="margin-top:16px;">اقرأ حكايتنا</a></div>
       <div class="panel"><h3>شارك الخير</h3>
         <p>كل ما ناس أكتر تعرف، الإطعام بيوصل لأماكن أكتر. ابعت المنصة لحد نفسه يقدّم.</p>
-        <a class="btn btn-inline" href="https://wa.me/?text={{ ('مما تحبون: منصة بتربط أي حد عايز يقدّم إطعام بدور الرعاية اللي بتستقبله، طول السنة. ' ~ request.url_root)|urlencode }}" target="_blank" rel="noopener" style="margin-top:16px;">شارك على واتساب</a></div>
+        <a class="btn btn-inline" href="https://wa.me/?text={{ ('مما تحبون: منصة بتربط أي حد عايز يقدّم إطعام بدور الرعاية اللي بتستحقه. ' ~ request.url_root)|urlencode }}" target="_blank" rel="noopener" style="margin-top:16px;">شارك على واتساب</a></div>
     </div>
   </div>
 </section>
