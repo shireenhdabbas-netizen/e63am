@@ -8,16 +8,16 @@
       {% if mode == 'give' %}اختار دار رعاية قريبة منك، واحجز ميعاد.
       {% else %}سجّل مكانك مرة واحدة، وحدّد بيحتاج إيه وإمتى، وهنعرضه لكل اللي عايز يقدّم إطعام حواليك.{% endif %}
     </p>
+    <div class="top-cta">
+    {% if mode == 'give' %}<a class="btn btn-inline" href="{{ url_for('browse_places') }}">دوّر على دار رعاية</a>
+    {% else %}<a class="btn btn-inline" href="{{ url_for('register_center') }}">سجّل دارك</a>
+    <p class="choose-sub" style="margin:14px 0 0;">مش إنت اللي بتدير الدار؟ <a href="{{ url_for('refer_place') }}" style="color:var(--plum);font-weight:500;">رشّحها من هنا</a>.</p>{% endif %}
+    </div>
   </div>
 </section>
 
 <div class="tab-panel">
   {% if mode == 'give' %}{% include '_give_steps.html' %}{% else %}{% include '_receive_steps.html' %}{% endif %}
-  <div class="panel-cta"><div class="choose-inner">
-    {% if mode == 'give' %}<a class="btn btn-inline" href="{{ url_for('browse_places') }}">دوّر على دار رعاية</a>
-    {% else %}<a class="btn btn-inline" href="{{ url_for('register_center') }}">سجّل دارك</a>
-    <p class="choose-sub" style="margin:18px 0 0;">مش إنت اللي بتدير الدار؟ <a href="{{ url_for('refer_place') }}" style="color:var(--plum);font-weight:500;">رشّحها من هنا</a>.</p>{% endif %}
-  </div></div>
   {% set faq_key = 'give_care' if mode == 'give' else 'receive_care' %}{% include '_faq.html' %}
 </div>
 
@@ -25,6 +25,7 @@
 <style>
   .choose { padding: 56px 0 0; background: #fff; }
   .choose-inner { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .top-cta { margin: 0 0 8px; }
   .choose-sub { color: var(--ink-muted); font-size: 18px; max-width: 640px; margin: 8px 0 28px; }
   .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
   .tabs .tab { font-family: var(--font); text-align: start; background: transparent !important; box-shadow: none !important; width: auto !important; border: 0; border-bottom: 4px solid transparent; border-radius: 0; margin: 0 0 -1px; padding: 16px 4px; cursor: pointer; color: var(--ink-muted); display: block; }
