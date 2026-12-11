@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}سجّل مكان استقبال{% endblock %}
+{% block title %}سجّل دار رعاية{% endblock %}
 {% block container_class %}container narrow{% endblock %}
 {% block content %}
 <a class="back-link" href="{{ url_for('home') }}">&rarr; رجوع</a>
 <img class="pic pic-banner" src="{{ url_for('static', filename='ph-table.jpg') }}" alt="">
-<h1>{{ 'عدّل بيانات مكانك' if editing_row else 'سجّل مكان استقبال' }}</h1>
+<h1>{{ 'عدّل بيانات مكانك' if editing_row else 'سجّل دار رعاية' }}</h1>
 <p class="subtitle">دار أيتام، دار مسنين، مركز خدمة مجتمعي، أو أي مكان بيرعى عدد محدد ومعروف من الأشخاص</p>
 
 <form method="POST" enctype="multipart/form-data" class="form-card" action="{{ url_for('edit_place', row=editing_row) if editing_row else url_for('register_center') }}">
@@ -38,7 +38,7 @@
     <option value="تاني">تاني</option>
   </select>
   <input type="text" name="center_type_other" placeholder="لو اخترت تاني، حدد" value="{{ form.get('center_type_other', '') }}">
-  <p class="hint">مسجد أو كنيسة بييجي بمائدة إطعام مفتوحة؟ استخدم "سجّل مائدة إطعام" من الصفحة الرئيسية بدل الفورم ده.</p>
+  {% if maedet_enabled %}<p class="hint">مسجد أو كنيسة بييجي بمائدة إطعام مفتوحة؟ استخدم "سجّل مائدة إطعام" من الصفحة الرئيسية بدل الفورم ده.</p>{% endif %}
 
   <label>المحافظة *</label>
   <select name="governorate" id="governorate" required>
@@ -137,7 +137,7 @@
 
     <label>لو أيوه، كام وجبة في الفترة؟</label>
     <input type="number" min="1" name="capacity_per_slot" placeholder="مثلاً 30" value="{{ form.get('capacity_per_slot', '') }}">
-    <p class="hint">سيبها فاضية لو اخترت "لأ" فوق — مثلاً مائدة مفتوحة لأي حد بييجي.</p>
+    <p class="hint">سيبها فاضية لو اخترت "لأ" فوق — مثلاً مكان مفتوح لأي حد بييجي.</p>
   </div>
 
   <label>صور المكان (اختياري، لحد 10 صور)</label>

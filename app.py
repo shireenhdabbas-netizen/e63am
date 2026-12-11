@@ -25,6 +25,7 @@ WAITLIST_TAB = "waitlist"
 NEED_SLOTS_TAB = "need_slots"
 BLOCKS_TAB = "blocks"
 STORIES_TAB = "stories"
+REFERRALS_TAB = "referrals"
 
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY")
 FROM_EMAIL = os.environ.get("FROM_EMAIL", "Mama Tuhibbun <onboarding@resend.dev>")
@@ -54,6 +55,10 @@ WEEKDAY_TO_ARABIC = {
 SLOT_GENERATION_DAYS_AHEAD = 14  # booking window: from tomorrow up to 14 days ahead; no same-day booking
 CANCELLATION_MIN_NOTICE_HOURS = 24
 BLOCK_DAYS = 30
+
+# Open weekly tables (مائدة إطعام) are paused until shortly before Ramadan.
+# Set MAEDET_ENABLED=1 in the environment to bring them back. No data is removed.
+MAEDET_ENABLED = os.environ.get("MAEDET_ENABLED", "").strip() == "1"
 
 MEAL_COMPOSITION_GUIDELINE = (
     "ربع فرخة أو حاجة بروتين تعادلها (زي الكفتة) — تقريبًا 250 جرام، "
@@ -191,6 +196,11 @@ NEED_SLOTS_HEADER = [
 BLOCKS_HEADER = ["Phone", "Blocked Until", "Reason", "Created At"]
 
 STORIES_HEADER = ["Timestamp", "Author Type", "Author Name", "Center Name", "Story Text"]
+
+REFERRALS_HEADER = [
+    "Timestamp", "Place Name", "Place Type", "Governorate", "Area", "Address Or Link",
+    "Why Trust", "Referrer Name", "Referrer Phone", "Status",
+]
 
 
 def ensure_columns(ws, required_header):
@@ -1003,7 +1013,7 @@ CONTACT_EMAIL = "memmatoheboun@gmail.com"
 
 @app.context_processor
 def inject_contact():
-    return {"contact_email": CONTACT_EMAIL}
+    return {"contact_email": CONTACT_EMAIL, "maedet_enabled": MAEDET_ENABLED}
 
 
 @app.route("/give")
@@ -1014,6 +1024,55 @@ def give_page():
 @app.route("/receive")
 def receive_page():
     return render_template("choose.html", mode="receive")
+
+
+REFER_PLACE_TYPES = ["دار أيتام", "دار مسنين", "مركز خدمة مجتمعي", "منظمة أهلية محلية", "نقطة دعم للمشردين"]
+
+
+@app.route("/refer", methods=["GET", "POST"])
+def refer_place():
+    """Light form for someone who knows a care home but does not run it.
+    Saved to its own tab and emailed to the owner, who completes the registration with the place.
+    Nothing here is shown publicly."""
+    if request.method == "POST":
+        f = request.form
+        place_name = f.get("place_name", "").strip()
+        place_type = f.get("place_type", "").strip()
+        if place_type == OTHER:
+            place_type = f.get("place_type_other", "").strip() or OTHER
+        governorate = f.get("governorate", "").strip()
+        area = f.get("area", "").strip()
+        if area == OTHER:
+            area = f.get("area_other", "").strip() or OTHER
+        address_or_link = f.get("address_or_link", "").strip()
+        why_trust = f.get("why_trust", "").strip()
+        referrer_name = f.get("referrer_name", "").strip()
+        referrer_phone = f.get("referrer_phone", "").strip()
+
+        if not (place_name and place_type and governorate and area and referrer_name and referrer_phone):
+            flash("من فضلك كمّل الخانات اللي عليها نجمة.")
+            return render_template("refer.html", form=f, done=False)
+
+        try:
+            ws = get_worksheet(REFERRALS_TAB, REFERRALS_HEADER)
+            ensure_columns(ws, REFERRALS_HEADER)
+            ws.append_row([
+                datetime.now().isoformat(timespec="seconds"), place_name, place_type, governorate, area,
+                address_or_link, why_trust, referrer_name, referrer_phone, "جديد",
+            ])
+        except Exception as e:
+            print(f"Saving referral failed: {e}")
+            flash("حصلت مشكلة وإحنا بنحفظ الترشيح. جرّب تاني بعد شوية.")
+            return render_template("refer.html", form=f, done=False)
+
+        notify_admin("ترشيح دار رعاية جديد", [
+            ("اسم المكان", place_name), ("النوع", place_type), ("المحافظة", governorate), ("المنطقة", area),
+            ("العنوان أو اللينك", address_or_link), ("ليه يستاهل", why_trust),
+            ("اسم المُرشّح", referrer_name), ("تليفونه", referrer_phone),
+        ])
+        return render_template("refer.html", form={}, done=True)
+
+    return render_template("refer.html", form={}, done=False)
 
 
 @app.route("/our-story")
@@ -1062,6 +1121,8 @@ def browse_places():
 
 @app.route("/browse-maedet-rahman")
 def browse_maedet_rahman():
+    if not MAEDET_ENABLED:
+        return redirect(url_for("browse_places"))
     governorate = request.args.get("governorate", "")
     areas = request.args.getlist("area")
     date_raw = request.args.get("date_needed", "")
@@ -1120,6 +1181,8 @@ def give_to_place(center_row):
         return redirect(url_for("browse_places"))
 
     is_maedet_rahman = (center.get("Center Type") == MAEDET_RAHMAN_TYPE)
+    if is_maedet_rahman and not MAEDET_ENABLED:
+        return redirect(url_for("browse_places"))
     uses_slots = (center.get("Receives Meals") == "أيوه" and center.get("Has Capacity Limit") == "أيوه"
                   and (center.get("Capacity Per Slot") or "").strip())
 
@@ -1664,6 +1727,8 @@ def register_center():
 
 @app.route("/register-maedet-rahman", methods=["GET", "POST"])
 def register_maedet_rahman():
+    if not MAEDET_ENABLED:
+        return redirect(url_for("receive_page"))
     if request.method == "POST":
         center_name = request.form.get("center_name", "").strip()
         bio = request.form.get("bio", "").strip()

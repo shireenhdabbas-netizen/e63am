@@ -113,6 +113,10 @@
   .footer a { color: var(--ivory); }
   .footer-note { flex: 1 1 100%; font-size: 14.5px; color: #E9D9D2; border-top: 1px solid rgba(248,237,232,.16); padding-top: 16px; line-height: 1.9; }
 
+  @media (max-width: 900px) {
+    .nav-links { gap: 16px; margin-inline-start: 8px; }
+    .nav-links a { font-size: 14px; }
+  }
   @media (max-width: 640px) {
     .nav-inner { gap: 12px; position: relative; }
     .nav-toggle { display: inline-flex !important; }
@@ -135,8 +139,9 @@
     </a>
     <button type="button" class="nav-toggle" aria-label="القايمة" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav class="nav-links" id="nav-links">
-      <a href="{{ url_for('give_page') }}">قدّم إطعام</a>
-      <a href="{{ url_for('receive_page') }}">استقبل إطعام</a>
+      <a href="{{ url_for('give_page') }}">عايز أقدّم إطعام</a>
+      <a href="{{ url_for('refer_place') }}">أعرف دار رعاية</a>
+      <a href="{{ url_for('receive_page') }}">عندي دار رعاية</a>
       <a href="{{ url_for('our_story') }}">حكايتنا</a>
     </nav>
     {% if logged_in %}
