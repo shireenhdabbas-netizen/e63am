@@ -11,10 +11,9 @@
 {% if is_maedet_rahman and served_today is not none %}
 <div class="info-box need-box">🍽 اتقدّم النهارده: <strong>{{ served_today }}</strong> وجبة.</div>
 {% endif %}
-{% if center.get('Total To Feed') %}
-<div class="info-box need-box">📌 المكان محتاج <strong>{{ center.get('Total To Feed') }}</strong> وجبة في كل ميعاد أكل.</div>
-{% elif center.get('Capacity Per Slot') %}
-<div class="info-box need-box">📌 المكان محتاج <strong>{{ center.get('Capacity Per Slot') }}</strong> وجبة في كل ميعاد أكل.</div>
+{% set served_people = center.get('Total To Feed') or center.get('Capacity Per Slot') %}
+{% if served_people %}
+<div class="info-box need-box">📌 المكان ده بيخدم <strong>{{ served_people }}</strong> شخص.{% if center.get('Meal Slots') %} مواعيد الأكل: {{ center.get('Meal Slots') }}.{% endif %}</div>
 {% endif %}
 {% if center.get('Preferred Meal Type') %}
 <div class="info-box">تفضيلهم، لو عندك اختيار: {{ center.get('Preferred Meal Type') }}</div>
@@ -37,22 +36,26 @@
   <input type="email" name="email" value="{{ form.get('email', '') }}" required>
   <p class="hint">مطلوب دلوقتي عشان تأكيد التوصيل والاستلام بيعتمد عليه.</p>
 
+  {% if chosen_food_type %}
+  <input type="hidden" name="food_type" id="food_type" value="{{ chosen_food_type }}">
+  {% else %}
   <label>هتجيب إيه؟</label>
   <select name="food_type" id="food_type">
     {% for val, label in food_options %}
     <option value="{{ val }}" {{ 'selected' if form.get('food_type') == val }}>{{ label }}</option>
     {% endfor %}
   </select>
+  {% endif %}
 
   <div id="meals-details" class="conditional-section">
+    <div class="info-box"><strong>عشان الأكل يبقى متكامل</strong><br>{{ meal_guideline_text }}</div>
     <label>إيه اللي في الوجبة؟ *</label>
     <textarea name="food_details" id="food_details" rows="3" maxlength="600" placeholder="مثلاً: ربع فرخة + رز + طبخة خضار + فاكهة">{{ form.get('food_details', '') }}</textarea>
-    <p class="hint">اكتب مكوّنات الوجبة، عشان المكان يعرف اللي جاي ليهم.</p>
   </div>
   <div id="grocery-details" class="conditional-section">
-    <label>إيه الأصناف والكميات؟ (إطعام جاف) *</label>
-    <textarea name="grocery_details" id="grocery_details" rows="3" maxlength="600" placeholder="مثلاً: رز 5 كجم، زيت 2 لتر، سكر 3 كجم، 10 علب تونة">{{ form.get('grocery_details', '') }}</textarea>
-    <p class="hint">اكتب كل صنف وكميته.</p>
+    <label>إيه اللي في الكرتونة؟ (إطعام جاف) *</label>
+    <textarea name="grocery_details" id="grocery_details" rows="3" maxlength="600" placeholder="مثلاً: ١٠ فراخ + ٣ كجم رز&#10;أو: ١٠ كراتين، في كل كرتونة ١ كجم سكر + ١ كجم رز + ١ كجم مكرونة">{{ form.get('grocery_details', '') }}</textarea>
+    <p class="hint">مفيش حد أدنى ولا كمية محددة. اكتب اللي هتجيبه.</p>
   </div>
 
   {% if uses_slots %}
@@ -76,7 +79,7 @@
   </div>
   {% else %}
   <div class="info-box" id="full-coverage-note" style="display:none;">
-    المكان ده محتاج تغطية كاملة للوجبة دي، عشان كل اللي فيه ياخدوا نفس الأكل. فلما تختار فترة، بتلتزم بالعدد المتبقي كله (مش ممكن تدّي جزء بس).
+    المكان ده محتاج تغطية كاملة للوجبة دي، عشان كل اللي فيه ياخدوا نفس الأكل. لما تختار فترة، جهّز وجبات لكل الأشخاص اللي بيخدمهم المكان.
   </div>
   {% endif %}
   {% else %}
@@ -93,32 +96,6 @@
   </div>
   {% endif %}
   {% else %}
-  <div id="time-preference-wrapper" class="conditional-section visible">
-    <label>عندك وقت محدد ولا مرن حسب احتياج المكان؟</label>
-    <select name="time_preference" id="time_preference">
-      <option value="مرن حسب احتياج المكان">مرن — هظبط نفسي على احتياج المكان</option>
-      <option value="وقت محدد">عندي فترة محددة</option>
-    </select>
-    <div id="meal-slot-section" class="conditional-section">
-      <label>الفترة دي إمتى؟</label>
-      <select name="meal_slot">
-        <option value="فطار (9-11)">فطار (9-11)</option>
-        <option value="فطار متأخر (12-2)">فطار متأخر (12-2)</option>
-        <option value="غدا (4-6)">غدا (4-6)</option>
-        <option value="عشا (8-10)">عشا (8-10)</option>
-      </select>
-    </div>
-  </div>
-
-  <div id="plain-qty-section">
-  <label>هتدّي كام وجبة؟ *</label>
-  <input type="number" min="1" name="quantity_number" id="plain_quantity" placeholder="مثلاً 20" value="{{ form.get('quantity_number', '') }}">
-  <select name="quantity_unit">
-    <option value="وجبة">وجبة</option>
-    <option value="حصة">حصة</option>
-  </select>
-  </div>
-
   <label>هيكون جاهز إمتى؟ *</label>
   <input type="date" name="ready_date" value="{{ form.get('ready_date', '') }}" required>
   <script>(function(){var i=document.querySelector('input[name=ready_date]');if(!i)return;function f(d){var m=('0'+(d.getMonth()+1)).slice(-2),x=('0'+d.getDate()).slice(-2);return d.getFullYear()+'-'+m+'-'+x;}var t=new Date();i.min=f(new Date(t.getFullYear(),t.getMonth(),t.getDate()+1));i.max=f(new Date(t.getFullYear(),t.getMonth(),t.getDate()+14));})();</script>
@@ -177,10 +154,6 @@
   <p class="aside-sub">{{ center.get('Area') }}{% if center.get('Status') == 'موثّق' %} · ✓ معتمد{% endif %}</p>
   <div id="aside-meals">
   <div class="aside-block">
-    <strong>عشان الأكل يبقى متكامل</strong>
-    <p>{{ meal_guideline_text }}</p>
-  </div>
-  <div class="aside-block">
     <strong>قبل ما تبعت</strong>
     <p>{{ packaging_guideline_text }}</p>
   </div>
@@ -188,7 +161,7 @@
   <div id="aside-dry" style="display:none;">
   <div class="aside-block">
     <strong>عشان الإطعام الجاف</strong>
-    <p>اكتب كل صنف وكميته بوضوح. خلّي المنتجات سليمة ومقفولة وتاريخ صلاحيتها ساري، وسلّمها في الميعاد اللي اخترته.</p>
+    <p>اكتب اللي في الكرتونة بوضوح. خلّي المنتجات سليمة ومقفولة وتاريخ صلاحيتها ساري، وسلّمها في الميعاد اللي اخترته.</p>
   </div>
   </div>
   <ul class="aside-list">
@@ -234,10 +207,6 @@
     document.getElementById('grocery-details').classList.toggle('visible', groc);
     document.getElementById('food_details').required = meals;
     document.getElementById('grocery_details').required = groc;
-    var pq = document.getElementById('plain-qty-section');
-    if (pq) pq.style.display = meals ? '' : 'none';
-    var pqi = document.getElementById('plain_quantity');
-    if (pqi) pqi.required = meals;
     document.getElementById('aside-meals').style.display = meals ? '' : 'none';
     document.getElementById('aside-dry').style.display = meals ? 'none' : '';
     var mp = document.getElementById('meals-part');
@@ -271,7 +240,7 @@
       var btn = document.createElement('div');
       btn.className = 'block-btn';
       btn.dataset.date = dateIso;
-      btn.innerHTML = info.weekday + ' ' + info.display + '<span class="block-btn-sub">متاح ' + totalRemaining + '</span>';
+      btn.innerHTML = info.weekday + ' ' + info.display + (isMaedetRahman ? '<span class="block-btn-sub">متاح ' + totalRemaining + '</span>' : '');
       btn.addEventListener('click', function() { selectDate(dateIso, btn); });
       container.appendChild(btn);
     });
@@ -294,7 +263,7 @@
       btn.className = 'block-btn';
       btn.dataset.row = s.row;
       btn.dataset.remaining = s.remaining;
-      btn.innerHTML = (s.meal_slot || 'الفترة المتاحة') + '<span class="block-btn-sub">متبقي ' + s.remaining + '</span>';
+      btn.innerHTML = (s.meal_slot || 'الفترة المتاحة') + (isMaedetRahman ? '<span class="block-btn-sub">متبقي ' + s.remaining + '</span>' : '');
       btn.addEventListener('click', function() { selectTimeSlot(s, btn); });
       container.appendChild(btn);
     });
@@ -319,20 +288,6 @@
 
   renderDateBlocks();
   {% else %}
-  function updateTimePreferenceVisibility() {
-    var foodType = document.getElementById('food_type').value;
-    document.getElementById('time-preference-wrapper').classList.toggle('visible', foodType !== 'مواد غذائية');
-  }
-  document.getElementById('food_type').addEventListener('change', updateTimePreferenceVisibility);
-  updateTimePreferenceVisibility();
-
-  function updateMealSlotSection() {
-    var timePref = document.getElementById('time_preference').value;
-    document.getElementById('meal-slot-section').classList.toggle('visible', timePref === 'وقت محدد');
-  }
-  document.getElementById('time_preference').addEventListener('change', updateMealSlotSection);
-  updateMealSlotSection();
-
   function updateRecurringSection() {
     document.getElementById('recurring-section').classList.toggle('visible', document.getElementById('recurring').value === 'أيوه');
   }
