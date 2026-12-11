@@ -8,8 +8,10 @@
 {% if done %}
 <div class="form-card">
   <h2>شكرًا ليك</h2>
-  <p>وصلنا ترشيحك. هنتواصل مع الدار نكمّل تسجيلها، وبعدها تظهر للناس اللي عايزة تقدّم إطعام.</p>
-  <p><a class="btn btn-inline" href="{{ url_for('home') }}">رجوع للرئيسية</a></p>
+  <p>اللي بتعمله حلو ومهم جدًا. ده أول خطوة بس: عشان الدار تظهر للناس، لازم <strong>الدار نفسها</strong> تكمّل التسجيل، عشان نضمن إن البيانات مؤكدة وصح.</p>
+  <p>لو تقدر تساعدنا وتوصّل الرسالة لمسؤول الدار، ده هيفيدنا جدًا. ولو مش مناسب ليك، مفيش مشكلة، هنتواصل إحنا مع الدار.</p>
+  <p><a class="btn btn-inline" href="https://wa.me/?text={{ wa_text|urlencode }}" target="_blank" rel="noopener">ابعت لمسؤول الدار على واتساب</a></p>
+  <p style="margin-top:18px;"><a href="{{ url_for('refer_place', place_name=place_name) }}" style="color:var(--plum);font-weight:500;">رشّح فرع تاني من «{{ place_name }}»</a> · <a href="{{ url_for('home') }}" style="color:var(--plum);">رجوع للرئيسية</a></p>
 </div>
 {% else %}
 <p class="subtitle">تعرف دار رعاية بتثق فيها وشايفها تستاهل؟ رشّحها، وإحنا هنتواصل معاها نكمّل التسجيل.</p>
@@ -17,6 +19,10 @@
 <form method="POST" class="form-card" action="{{ url_for('refer_place') }}">
   <label>اسم الدار *</label>
   <input type="text" name="place_name" value="{{ form.get('place_name', '') }}" required>
+
+  <label>اسم الفرع (لو المؤسسة ليها أكتر من فرع)</label>
+  <input type="text" name="branch_name" placeholder="مثلًا: فرع المعادي" value="{{ form.get('branch_name', '') }}">
+  <p class="hint">لو ليها أكتر من فرع، رشّح كل فرع لوحده.</p>
 
   <label>نوع المكان *</label>
   <select name="place_type" required>

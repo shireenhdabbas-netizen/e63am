@@ -186,6 +186,7 @@ CENTERS_HEADER = [
     "Has Capacity Limit", "Capacity Per Slot",
     "Photo URLs", "Status", "Last Matched", "Visits",
     "Disclaimer Accepted", "Hub New", "Hub Schedule",
+    "Organization", "Branch Name",
 ]
 
 NEED_SLOTS_HEADER = [
@@ -200,6 +201,7 @@ STORIES_HEADER = ["Timestamp", "Author Type", "Author Name", "Center Name", "Sto
 REFERRALS_HEADER = [
     "Timestamp", "Place Name", "Place Type", "Governorate", "Area", "Address Or Link",
     "Why Trust", "Referrer Name", "Referrer Phone", "Status",
+    "Branch Name", "Token", "Registered Row",
 ]
 
 
@@ -1067,6 +1069,23 @@ def receive_page():
     return render_template("choose.html", mode="receive")
 
 
+def find_referral_by_token(token):
+    """Returns (ws, header, row_number, data) for a referral token, or None."""
+    token = (token or "").strip()
+    if not token:
+        return None
+    try:
+        ws = get_worksheet(REFERRALS_TAB, REFERRALS_HEADER)
+        header = ensure_columns(ws, REFERRALS_HEADER)
+        t_i = col_index(header, "Token")
+        for row_num, row in enumerate(ws.get_all_values()[1:], start=2):
+            if len(row) >= t_i and row[t_i - 1] == token:
+                return ws, header, row_num, {c: (row[i] if i < len(row) else "") for i, c in enumerate(header)}
+    except Exception as e:
+        print(f"Referral lookup failed: {e}")
+    return None
+
+
 REFER_PLACE_TYPES = ["دار أيتام", "دار مسنين", "مركز خدمة مجتمعي", "منظمة أهلية محلية", "نقطة دعم للمشردين"]
 
 
@@ -1086,6 +1105,7 @@ def refer_place():
         if area == OTHER:
             area = f.get("area_other", "").strip() or OTHER
         address_or_link = f.get("address_or_link", "").strip()
+        branch_name = f.get("branch_name", "").strip()
         why_trust = f.get("why_trust", "").strip()
         referrer_name = f.get("referrer_name", "").strip()
         referrer_phone = f.get("referrer_phone", "").strip()
@@ -1094,26 +1114,41 @@ def refer_place():
             flash("من فضلك كمّل الخانات اللي عليها نجمة.")
             return render_template("refer.html", form=f, done=False)
 
+        token = generate_token()
         try:
             ws = get_worksheet(REFERRALS_TAB, REFERRALS_HEADER)
             ensure_columns(ws, REFERRALS_HEADER)
             ws.append_row([
                 datetime.now().isoformat(timespec="seconds"), place_name, place_type, governorate, area,
                 address_or_link, why_trust, referrer_name, referrer_phone, "جديد",
+                branch_name, token, "",
             ])
         except Exception as e:
             print(f"Saving referral failed: {e}")
             flash("حصلت مشكلة وإحنا بنحفظ الترشيح. جرّب تاني بعد شوية.")
             return render_template("refer.html", form=f, done=False)
 
+        reg_link = url_for("register_center", ref=token, _external=True)
         notify_admin("ترشيح دار رعاية جديد", [
-            ("اسم المكان", place_name), ("النوع", place_type), ("المحافظة", governorate), ("المنطقة", area),
+            ("اسم المكان", place_name), ("الفرع", branch_name), ("النوع", place_type),
+            ("المحافظة", governorate), ("المنطقة", area),
             ("العنوان أو اللينك", address_or_link), ("ليه يستاهل", why_trust),
             ("اسم المُرشّح", referrer_name), ("تليفونه", referrer_phone),
+            ("لينك تسجيل الدار (ابعته للمسؤول)", reg_link),
         ])
-        return render_template("refer.html", form={}, done=True)
+        shown_name = f"{place_name} — {branch_name}" if branch_name else place_name
+        wa_text = (
+            f"السلام عليكم. أنا {referrer_name}، ورشّحت «{shown_name}» على منصة «مما تحبون»، "
+            "اللي بتربط أي حد عايز يقدّم إطعام بدور الرعاية. عشان الدار تظهر للناس لازم حد من الدار "
+            "يكمّل بياناتها بنفسه (عدد الأشخاص، مواعيد الأكل، التواصل). اللينك ده بياخد دقايق: " + reg_link
+        )
+        return render_template("refer.html", form={}, done=True, place_name=place_name,
+                               shown_name=shown_name, wa_text=wa_text)
 
-    return render_template("refer.html", form={}, done=False)
+    return render_template("refer.html", form={"place_name": request.args.get("place_name", ""),
+                                               "place_type": request.args.get("place_type", ""),
+                                               "governorate": request.args.get("governorate", ""),
+                                               "area": request.args.get("area", "")}, done=False)
 
 
 @app.route("/our-story")
@@ -1685,10 +1720,18 @@ def _place_form_common(form):
     }
 
 
+BRANCH_CARRY_FIELDS = ("center_name", "bio", "center_type", "ownership_type", "social_link",
+                       "submitter_role", "submitter_name", "submitter_phone",
+                       "contact_name", "contact_phone", "contact_email")
+
+
 @app.route("/register-center", methods=["GET", "POST"])
 def register_center():
     if request.method == "POST":
-        center_name = request.form.get("center_name", "").strip()
+        ref_token = request.form.get("ref_token", "").strip()
+        org_name = request.form.get("center_name", "").strip()
+        branch_name = request.form.get("branch_name", "").strip()
+        center_name = f"{org_name} — {branch_name}" if (org_name and branch_name) else org_name
         bio = request.form.get("bio", "").strip()
         center_type = request.form.get("center_type", "")
         center_type_other = request.form.get("center_type_other", "").strip()
@@ -1739,13 +1782,23 @@ def register_center():
         if not disclaimer_ack:
             errors.append("لازم توافق على إخلاء المسؤولية الأول.")
 
+        ws = get_worksheet(CENTERS_TAB, CENTERS_HEADER)
+        centers_header = ensure_columns(ws, CENTERS_HEADER)
+        if not errors and center_name and common["area"]:
+            name_i, area_i = col_index(centers_header, "Center Name"), col_index(centers_header, "Area")
+            for existing in ws.get_all_values()[1:]:
+                if (len(existing) >= max(name_i, area_i)
+                        and existing[name_i - 1].strip() == center_name
+                        and existing[area_i - 1].strip() == common["area"]):
+                    errors.append("المكان ده متسجّل قبل كده في نفس المنطقة. "
+                                  "لو ده فرع تاني من نفس المؤسسة، اكتب اسم الفرع في الخانة المخصصة.")
+                    break
+
         if errors:
             for e in errors:
                 flash(e)
-            return render_template("register_center.html", form=request.form)
+            return render_template("register_center.html", form=request.form, ref_token=ref_token)
 
-        ws = get_worksheet(CENTERS_TAB, CENTERS_HEADER)
-        ensure_columns(ws, CENTERS_HEADER)
         ws.append_row([
             datetime.now().isoformat(timespec="seconds"),
             center_name, bio, center_type, common["governorate"], common["ownership_type"],
@@ -1756,8 +1809,31 @@ def register_center():
             common["receives_meals"], common["meal_slots"], common["days_open"],
             common["receives_groceries"], common["grocery_hours"],
             has_capacity_limit, capacity_per_slot,
-            photo_url, "لسه مش موثّق", "", 0, "أيوه",
+            photo_url, "لسه مش موثّق", "", 0, "أيوه", "", "",   # ..., Disclaimer Accepted, Hub New, Hub Schedule
+            org_name, branch_name,
         ])
+        new_row_number = len(ws.get_all_values())
+
+        # Remember the organisation-level answers so "add another branch" can start pre-filled.
+        # Kept in the visitor's own session, never in a URL.
+        session["branch_seed"] = {
+            "center_name": org_name, "bio": bio, "center_type": center_type,
+            "ownership_type": common["ownership_type"], "social_link": common["social_link"],
+            "submitter_role": common["submitter_role"], "submitter_name": common["submitter_name"],
+            "submitter_phone": common["submitter_phone"], "contact_name": common["contact_name"],
+            "contact_phone": common["contact_phone"], "contact_email": common["contact_email"],
+            "governorate": common["governorate"],
+        }
+
+        if ref_token:
+            found = find_referral_by_token(ref_token)
+            if found:
+                r_ws, r_header, r_row, _ = found
+                try:
+                    r_ws.update_cell(r_row, col_index(r_header, "Status"), "سجّلت")
+                    r_ws.update_cell(r_row, col_index(r_header, "Registered Row"), new_row_number)
+                except Exception as e:
+                    print(f"Updating referral status failed: {e}")
 
         notify_waitlist_for_area(common["area"], center_name, "جهة استقبال")
         notify_admin("مكان جديد اتسجّل (محتاج مراجعة)", [
@@ -1769,7 +1845,25 @@ def register_center():
 
         return render_template("center_confirmation.html", center_name=center_name)
 
-    return render_template("register_center.html", form={})
+    form, ref_token = {}, ""
+    ref_token = request.args.get("ref", "").strip()
+    if ref_token:
+        found = find_referral_by_token(ref_token)
+        if found:
+            ref = found[3]
+            form = {"center_name": ref.get("Place Name", ""), "branch_name": ref.get("Branch Name", ""),
+                    "center_type": ref.get("Place Type", ""), "governorate": ref.get("Governorate", ""),
+                    "area": ref.get("Area", "")}
+            link = ref.get("Address Or Link", "")
+            if link.startswith("http"):
+                form["social_link"] = link
+            else:
+                form["address"] = link
+        else:
+            ref_token = ""
+    elif request.args.get("branch") and session.get("branch_seed"):
+        form = {k: v for k, v in session["branch_seed"].items() if k in BRANCH_CARRY_FIELDS or k == "governorate"}
+    return render_template("register_center.html", form=form, ref_token=ref_token)
 
 
 @app.route("/register-maedet-rahman", methods=["GET", "POST"])

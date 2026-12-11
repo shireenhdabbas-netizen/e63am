@@ -8,8 +8,16 @@
 <p class="subtitle">دار أيتام، دار مسنين، مركز خدمة مجتمعي، أو أي مكان بيرعى عدد محدد ومعروف من الأشخاص</p>
 
 <form method="POST" enctype="multipart/form-data" class="form-card" action="{{ url_for('edit_place', row=editing_row) if editing_row else url_for('register_center') }}">
-  <label>اسم المكان *</label>
+  {% if ref_token %}<input type="hidden" name="ref_token" value="{{ ref_token }}">
+  <div class="info-box">شكرًا إنكم بتكمّلوا التسجيل بنفسكم. وجود بيانات مؤكدة من المكان هو اللي بيخلّي اللي بيقدّم إطعام يوصّله صح.</div>{% endif %}
+  <label>اسم المكان أو المؤسسة *</label>
   <input type="text" name="center_name" value="{{ form.get('center_name', '') }}" required>
+
+  {% if not editing_row %}
+  <label>اسم الفرع (لو المؤسسة ليها أكتر من فرع)</label>
+  <input type="text" name="branch_name" placeholder="مثلًا: فرع المعادي" value="{{ form.get('branch_name', '') }}">
+  <p class="hint">كل فرع بيتسجّل لوحده بعنوانه وأعداده ومواعيده، وكل فرع بياخد علامة «معتمد» لوحده.</p>
+  {% endif %}
 
   <label>احكي للناس اللي هتدّي عن المكان ده (اختياري)</label>
   <textarea name="bio" rows="4" placeholder="المكان ده بيعمل إيه؟ رسالته، من إمتى وهو بيخدم المنطقة، وليه يستاهل الدعم...">{{ form.get('bio', '') }}</textarea>
@@ -279,5 +287,32 @@
       hint.textContent = '';
     }
   });
+</script>
+<script>
+  (function () {
+    var PREFILL = {{ (form.to_dict() if form.to_dict is defined else form)|tojson }};
+    ['ownership_type', 'center_type', 'governorate'].forEach(function (n) {
+      var el = document.querySelector('select[name="' + n + '"]');
+      if (!el || !PREFILL[n]) return;
+      var has = Array.prototype.some.call(el.options, function (o) { return o.value === PREFILL[n]; });
+      if (has) { el.value = PREFILL[n]; }
+      else if (n !== 'governorate') {
+        el.value = 'تاني';
+        var other = document.querySelector('input[name="' + n + '_other"]');
+        if (other) other.value = PREFILL[n];
+      }
+    });
+    if (typeof updateAreaOptions === 'function') updateAreaOptions();
+    var area = document.getElementById('area');
+    if (area && PREFILL.area) {
+      var ok = Array.prototype.some.call(area.options, function (o) { return o.value === PREFILL.area; });
+      if (ok) { area.value = PREFILL.area; }
+      else {
+        area.value = 'تاني';
+        var ao = document.querySelector('input[name="area_other"]');
+        if (ao) ao.value = PREFILL.area;
+      }
+    }
+  })();
 </script>
 {% endblock %}
