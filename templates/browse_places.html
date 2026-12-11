@@ -28,6 +28,26 @@
         <option value="الاتنين" {{ 'selected' if food_type_filter == 'الاتنين' }}>الاتنين</option>
       </select>
 
+      <label>بيخدموا مين؟ (اختياري)</label>
+      <select name="beneficiary">
+        <option value="">الكل</option>
+        {% for k, label in beneficiary_options %}<option value="{{ k }}" {{ 'selected' if beneficiary == k }}>{{ label }}</option>{% endfor %}
+      </select>
+
+      <label>عدد اللي بيخدمهم المكان (اختياري)</label>
+      <select name="size">
+        <option value="">الكل</option>
+        {% for k, label in size_options %}<option value="{{ k }}" {{ 'selected' if size == k }}>{{ label }}</option>{% endfor %}
+      </select>
+
+      {% if food_type_filter != 'مواد غذائية' %}
+      <label>أنهي وجبة؟ (اختياري)</label>
+      <select name="meal">
+        <option value="">الكل</option>
+        {% for k, label in meal_options %}<option value="{{ k }}" {{ 'selected' if meal == k }}>{{ label }}</option>{% endfor %}
+      </select>
+      {% endif %}
+
       <button type="submit">ابحث</button>
     </form>
   </aside>

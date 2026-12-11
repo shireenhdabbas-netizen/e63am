@@ -408,8 +408,26 @@ def check_missed_confirmations(phone):
         block_phone(phone, "لم يتأكد إنه وصّل الوجبة بعد ما فات معادها")
 
 
+# Search-page filters. Keys are what the URL carries, values are the words looked for
+# in the place's registered "Target Group" / "Meal Slots" text.
+BENEFICIARY_FILTERS = {
+    "children": ("أيتام وأطفال", ("أيتام", "أطفال")),
+    "elderly": ("مسنين", ("مسنين",)),
+    "disabled": ("ذوي إعاقة", ("إعاقة",)),
+    "families": ("أسر وأرامل", ("أسر", "أرامل")),
+    "homeless": ("مشردين", ("مشردين",)),
+}
+SIZE_FILTERS = {
+    "small": ("لحد 30 شخص", 0, 30),
+    "medium": ("من 30 لـ 60 شخص", 31, 60),
+    "large": ("أكتر من 60 شخص", 61, 10**9),
+}
+MEAL_FILTERS = {"breakfast": ("فطار", "فطار"), "lunch": ("غدا", "غدا"), "dinner": ("عشا", "عشا")}
+
+
 def find_candidate_places(governorate, areas, only_maedet_rahman=False,
-                           date_filter=None, quantity_filter=None, food_type_filter=None):
+                           date_filter=None, quantity_filter=None, food_type_filter=None,
+                           beneficiary_filter="", size_filter="", meal_filter=""):
     """
     Returns (matched, other) - matched are places in one of the selected
     areas (within the governorate); other are places in the same governorate
@@ -460,6 +478,19 @@ def find_candidate_places(governorate, areas, only_maedet_rahman=False,
             info.get("Receives Meals") == "أيوه" and info.get("Receives Groceries") == "أيوه"
         ):
             continue
+
+        if beneficiary_filter in BENEFICIARY_FILTERS:
+            words = BENEFICIARY_FILTERS[beneficiary_filter][1]
+            if not any(w in (info.get("Target Group") or "") for w in words):
+                continue
+        if size_filter in SIZE_FILTERS:
+            _, lo, hi = SIZE_FILTERS[size_filter]
+            served = (info.get("Total To Feed") or info.get("Capacity Per Slot") or "").strip()
+            if not served.isdigit() or not (lo <= int(served) <= hi):
+                continue
+        if meal_filter in MEAL_FILTERS:
+            if MEAL_FILTERS[meal_filter][1] not in (info.get("Meal Slots") or ""):
+                continue
 
         if weekday_name:
             days_open = [d.strip() for d in (info.get("Days Open") or "").split(",")]
@@ -1092,6 +1123,9 @@ def browse_places():
     date_raw = request.args.get("date_needed", "")
     quantity_raw = request.args.get("quantity_needed", "")
     food_type = request.args.get("food_type_filter", "")
+    beneficiary = request.args.get("beneficiary", "")
+    size = request.args.get("size", "")
+    meal = request.args.get("meal", "")
 
     date_filter = None
     if date_raw:
@@ -1111,11 +1145,16 @@ def browse_places():
         matched, other = find_candidate_places(
             governorate, areas, only_maedet_rahman=False,
             date_filter=date_filter, quantity_filter=quantity_filter, food_type_filter=food_type,
+            beneficiary_filter=beneficiary, size_filter=size, meal_filter=meal,
         )
     return render_template(
         "browse_places.html", governorate=governorate, areas=areas,
         matched=matched, other=other,
         date_needed=date_raw, quantity_needed=quantity_raw, food_type_filter=food_type,
+        beneficiary=beneficiary, size=size, meal=meal,
+        beneficiary_options=[(k, v[0]) for k, v in BENEFICIARY_FILTERS.items()],
+        size_options=[(k, v[0]) for k, v in SIZE_FILTERS.items()],
+        meal_options=[(k, v[0]) for k, v in MEAL_FILTERS.items()],
     )
 
 
