@@ -86,16 +86,16 @@
   </div>
   <input type="text" name="target_group_other" placeholder="تاني (حدد)" value="{{ form.get('target_group_other', '') }}">
 
-  <div id="institution-section" class="conditional-section">
-    <label>عدد الأشخاص (المقيمين / اللي بترعاهم)</label>
-    <input type="number" min="1" name="beneficiaries" id="beneficiaries" placeholder="مثلاً 30" value="{{ form.get('beneficiaries', '') }}">
+  <div id="institution-section">
+    <label>كام شخص بتخدموا؟ (المقيمين / اللي بترعوهم) *</label>
+    <input type="number" min="1" name="beneficiaries" id="beneficiaries" placeholder="مثلاً 30" value="{{ form.get('beneficiaries', '') }}" required>
 
-    <label>عدد فريق العمل (مشرفين، مدرّسين، مقدّمين رعاية، إلخ)</label>
-    <input type="number" min="1" name="staff_members" id="staff_members" placeholder="مثلاً 8" value="{{ form.get('staff_members', '') }}">
+    <label>كام عدد فريق العمل؟ (مشرفين، مدرّسين، مقدّمي رعاية، إلخ)</label>
+    <input type="number" min="0" name="staff_members" id="staff_members" placeholder="مثلاً 8" value="{{ form.get('staff_members', '') }}">
 
-    <label>إجمالي عدد الناس عايزين الوجبات تغطيهم</label>
-    <input type="number" min="1" name="total_to_feed" id="total_to_feed" placeholder="مثلاً 35" value="{{ form.get('total_to_feed', '') }}">
-    <p class="hint">بيتحسب أوتوماتيك من الرقمين فوق — عدّله لو الرقم الحقيقي مختلف (مثلاً مش كل الناس المذكورين محتاجين وجبة).</p>
+    <label>الإجمالي (بيتحسب أوتوماتيك)</label>
+    <input type="number" id="total_to_feed" readonly tabindex="-1" placeholder="—" value="{{ form.get('total_to_feed', '') }}" style="background:#f6f1ee;">
+    <p class="hint">ده عدد الأشخاص اللي بيظهر للناس اللي هتقدّم لكم إطعام، والوجبات بتتجهّز على أساسه.</p>
   </div>
 
   <label>احنا مش بنحدد نوع الأكل اللي بييجيلكم — بس لو كان عندك اختيار، إيه الأنسب لمجموعتك؟ (اختياري)</label>
@@ -135,18 +135,6 @@
 
   <label>ملاحظات إضافية عن المواعيد (اختياري)</label>
   <input type="text" name="ritual_schedule" placeholder="مثلاً إفطار جماعي يومي في رمضان" value="{{ form.get('ritual_schedule', '') }}">
-
-  <div id="capacity-section" class="conditional-section visible">
-    <label>عندكم سقف ثابت لكل فترة؟</label>
-    <select name="has_capacity_limit">
-      <option value="لأ">لأ — مفتوح، نقدر نستقبل أي كمية</option>
-      <option value="أيوه">أيوه — رقم ثابت لكل فترة</option>
-    </select>
-
-    <label>لو أيوه، كام وجبة في الفترة؟</label>
-    <input type="number" min="1" name="capacity_per_slot" placeholder="مثلاً 30" value="{{ form.get('capacity_per_slot', '') }}">
-    <p class="hint">سيبها فاضية لو اخترت "لأ" فوق — مثلاً مكان مفتوح لأي حد بييجي.</p>
-  </div>
 
   <label>صور المكان (اختياري، لحد 10 صور)</label>
   <input type="file" name="photos" accept="image/*" multiple id="photos-input">
@@ -248,31 +236,13 @@
   document.querySelectorAll('input[name="receives"]').forEach(el => el.addEventListener('change', updateReceivesSections));
   updateReceivesSections();
 
-  function updateInstitutionSection() {
-    var type = document.getElementById('center_type').value;
-    var typeMatch = (type === 'دار أيتام' || type === 'دار مسنين');
-    var targetChecked = Array.from(document.querySelectorAll('input[name="target_group"]:checked')).map(el => el.value);
-    var groupMatch = targetChecked.some(v => v !== 'مشردين'); // any specific population served, not just general
-    var showInstitution = typeMatch || groupMatch;
-    document.getElementById('institution-section').classList.toggle('visible', showInstitution);
-    // Capacity-per-slot asks the same thing as the institution total, so hide it there
-    document.getElementById('capacity-section').classList.toggle('visible', !showInstitution);
-  }
-  document.getElementById('center_type').addEventListener('change', updateInstitutionSection);
-  document.querySelectorAll('input[name="target_group"]').forEach(el => el.addEventListener('change', updateInstitutionSection));
-  updateInstitutionSection();
-
-  // Auto-calculate the suggested total whenever beneficiaries or staff change.
-  // The total field stays a normal editable input, so the person can still
-  // adjust it by hand afterward if the real number differs.
+  // Total = people served + staff, always calculated (the server recalculates it too).
   function updateTotalSuggestion() {
     var beneficiaries = parseInt(document.getElementById('beneficiaries').value, 10) || 0;
     var staff = parseInt(document.getElementById('staff_members').value, 10) || 0;
-    var sum = beneficiaries + staff;
-    if (sum > 0) {
-      document.getElementById('total_to_feed').value = sum;
-    }
+    document.getElementById('total_to_feed').value = (beneficiaries + staff) > 0 ? (beneficiaries + staff) : '';
   }
+  updateTotalSuggestion();
   document.getElementById('beneficiaries').addEventListener('input', updateTotalSuggestion);
   document.getElementById('staff_members').addEventListener('input', updateTotalSuggestion);
 
