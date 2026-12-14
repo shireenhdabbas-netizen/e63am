@@ -1683,6 +1683,16 @@ def my_activity():
                             cancellation_hours=CANCELLATION_MIN_NOTICE_HOURS, today=date.today())
 
 
+def _people_counts(form):
+    """People served + staff -> total, computed on the server so it can't be tampered with.
+    Returns (beneficiaries, staff, total) as strings; total is '' when beneficiaries is missing/invalid."""
+    ben = form.get("beneficiaries", "").strip()
+    staff = form.get("staff_members", "").strip() or "0"
+    if not ben.isdigit() or int(ben) < 1 or not staff.isdigit():
+        return ben, form.get("staff_members", "").strip(), ""
+    return ben, staff, str(int(ben) + int(staff))
+
+
 def _place_form_common(form):
     """Shared field extraction for both register + edit of centers/ma'edet rahman."""
     governorate = form.get("governorate", "").strip()
@@ -1745,9 +1755,7 @@ def register_center():
         if target_group_other:
             target_groups.append(target_group_other)
         target_group = ", ".join(target_groups)
-        beneficiaries = request.form.get("beneficiaries", "").strip()
-        staff_members = request.form.get("staff_members", "").strip()
-        total_to_feed = request.form.get("total_to_feed", "").strip()
+        beneficiaries, staff_members, total_to_feed = _people_counts(request.form)
         preferred_meal_type = request.form.get("preferred_meal_type", "").strip()
         disclaimer_ack = request.form.get("disclaimer_ack") == "on"
 
@@ -1767,6 +1775,8 @@ def register_center():
         photo_url = ", ".join(photo_urls)
 
         errors = []
+        if not total_to_feed:
+            errors.append("من فضلك اكتب كام شخص بتخدموا (رقم صحيح).")
         if not center_name or not common["governorate"] or not common["ownership_type"] or not common["area"] or not common["address"]:
             errors.append("من فضلك املا كل حقول الموقع المطلوبة.")
         if not common["submitter_role"] or not common["submitter_name"] or not common["submitter_phone"]:
@@ -1988,12 +1998,15 @@ def edit_place(row):
             target_group_other = request.form.get("target_group_other", "").strip()
             if target_group_other:
                 target_groups.append(target_group_other)
+            ben, staff, total = _people_counts(request.form)
+            if not total:
+                flash("من فضلك اكتب كام شخص بتخدموا (رقم صحيح).")
+                return render_template(template_name, form=request.form, editing_row=row)
             updates.update({
                 "Center Type": center_type,
                 "Target Group": ", ".join(target_groups),
-                "Beneficiaries": request.form.get("beneficiaries", "").strip(),
-                "Staff Members": request.form.get("staff_members", "").strip(),
-                "Total To Feed": request.form.get("total_to_feed", "").strip(),
+                "Beneficiaries": ben, "Staff Members": staff, "Total To Feed": total,
+                "Has Capacity Limit": "أيوه", "Capacity Per Slot": total,
                 "Preferred Meal Type": request.form.get("preferred_meal_type", "").strip(),
             })
 
